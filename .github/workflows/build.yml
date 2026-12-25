@@ -2,7 +2,11 @@ name: build
 on:
   push:
     branches: [main]
+    tags: ['neko.nb4a.*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -70,3 +74,11 @@ jobs:
         with:
           name: NekoBox-neko.nb4a-arm64
           path: out/*.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: out/*.apk
