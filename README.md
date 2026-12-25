@@ -1,5 +1,10 @@
 # NekoBox + Tsubasa
 
+> **核心版本**：本倉庫的 sing-box 核心已升級至 **v1.14.11**（含 NekoBox 補丁），並集成 tsubasa 協議（引擎 AAR 隨倉庫提供）。
+> **構建**：`app/libs/tsubasa-engine.aar` 已隨庫提供；`libcore.aar` 需先執行 `cd libcore && ./build.sh`（需要 Android NDK 與 gomobile-matsuri）生成，再 `./gradlew :app:assembleOssRelease`。
+
+
+
 ## 相关仓库
 
 | 用途 | 仓库 | 下载 / 使用 |
