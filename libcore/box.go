@@ -97,6 +97,7 @@ func NewSingBoxInstance(config string, localTransport LocalDNSTransport) (b *Box
 	config = string(migrateLegacyDNS([]byte(config)))
 	config = string(migrateLegacyInboundFields([]byte(config)))
 	config = string(migrateOutboundDomainStrategy([]byte(config)))
+	config = string(migrateDirectOutbounds([]byte(config)))
 	err = options.UnmarshalJSONContext(ctx, []byte(config))
 	if err != nil {
 		return nil, fmt.Errorf("decode config: %v", err)
