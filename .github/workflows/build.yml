@@ -52,11 +52,19 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tools/fixelf.py" jni/arm64-v8a/libtsubasajni.so
           zip -q -r "$GITHUB_WORKSPACE/app/libs/tsubasa-engine.aar" . -x ''
 
-      - name: Generate signing keystore
+      - name: Install signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -v -keystore ~/.android/debug.keystore               -storepass android -keypass android -alias androiddebugkey               -keyalg RSA -keysize 2048 -validity 10000               -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "using fixed keystore from secrets"
+          else
+            if [ ! -f ~/.android/debug.keystore ]; then
+              keytool -genkeypair -v -keystore ~/.android/debug.keystore                 -storepass android -keypass android -alias androiddebugkey                 -keyalg RSA -keysize 2048 -validity 10000                 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            echo "WARNING: ephemeral keystore, signatures will differ across builds"
           fi
 
       - name: Apply release version from tag
