@@ -9,20 +9,41 @@ import org.json.JSONObject
  *  ConfigBean-column persistence shim (Room schema unchanged). */
 
 fun parseTsubasa(link: String): TsubasaBean {
-    val prefix = "tsubasa://import/v1/"
     val trimmed = link.trim()
-    require(trimmed.startsWith(prefix)) { "not a tsubasa import link" }
-    // tolerate whitespace/newlines from clipboard wrapping and missing padding
-    var payload = trimmed.removePrefix(prefix).filter { !it.isWhitespace() }
-    payload = payload.substringBefore('#').substringBefore('?')
-    while (payload.length % 4 != 0) payload += "="
-    val decoded = try {
-        java.util.Base64.getUrlDecoder().decode(payload)
-    } catch (e: IllegalArgumentException) {
-        // fall back to standard alphabet just in case
-        java.util.Base64.getDecoder().decode(payload)
+    val importPrefix = "tsubasa://import/v1/"
+    if (trimmed.startsWith(importPrefix)) {
+        var payload = trimmed.removePrefix(importPrefix).filter { !it.isWhitespace() }
+        payload = payload.substringBefore('#').substringBefore('?')
+        while (payload.length % 4 != 0) payload += "="
+        val decoded = try {
+            java.util.Base64.getUrlDecoder().decode(payload)
+        } catch (e: IllegalArgumentException) {
+            // fall back to standard alphabet just in case
+            java.util.Base64.getDecoder().decode(payload)
+        }
+        return tsubasaBeanFromJson(JSONObject(String(decoded, Charsets.UTF_8)))
     }
-    return tsubasaBeanFromJson(JSONObject(String(decoded, Charsets.UTF_8)))
+    // yamabiko-native share link: tsubasa://PASSWORD@host:15300?obfs=tls&ip=10.9.0.2/24#name
+    val uri = android.net.Uri.parse(trimmed)
+    require(uri.scheme == "tsubasa") { "not a tsubasa link" }
+    val password = uri.userInfo.orEmpty()
+    require(password.isNotEmpty()) { "tsubasa link missing password" }
+    val host = uri.host ?: throw IllegalArgumentException("tsubasa link missing host")
+    val port = if (uri.port > 0) uri.port else 15300
+    val bean = TsubasaBean().apply {
+        serverAddress = host
+        serverPort = port
+        this.password = password
+        fec = true
+        obfs = uri.getQueryParameter("obfs")?.let { it.isNotBlank() && it != "none" } ?: false
+        paths = 4
+        name = uri.fragment?.takeIf { it.isNotBlank() } ?: host
+    }
+    val extra = JSONObject()
+    uri.getQueryParameter("ip")?.takeIf { it.isNotBlank() }?.let { extra.put("ip", it) }
+    if (extra.length() > 0) bean.extra = extra.toString()
+    bean.initializeDefaultValues()
+    return bean
 }
 
 private fun JSONObject.extraObject(): JSONObject = when (val value = opt("extra")) {
