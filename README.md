@@ -2,6 +2,7 @@
 
 > **核心版本**：本倉庫的 sing-box 核心已升級至 **v1.14.11**（含 NekoBox 補丁），並集成 tsubasa 協議（引擎 AAR 隨倉庫提供）。
 > **構建**：`app/libs/tsubasa-engine.aar` 已隨庫提供；`libcore.aar` 需先執行 `cd libcore && ./build.sh`（需要 Android NDK 與 gomobile-matsuri）生成，再 `./gradlew :app:assembleOssRelease`。
+> **CI**：每次推送 `main` 自動構建，產物 `NekoBox-neko.nb4a-arm64`（僅 arm64-v8a，`libcore`/`tsubasa` 引擎均為 arm64）。**包名 `neko.nb4a`**，可與官方 `moe.nb4a` 並存安裝。
 
 
 
