@@ -1,0 +1,43 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <EditTextPreference
+        app:icon="@drawable/ic_social_emoji_symbols"
+        app:key="profileName"
+        app:title="@string/profile_name"
+        app:useSimpleSummaryProvider="true" />
+    <PreferenceCategory app:title="@string/proxy_cat">
+        <EditTextPreference
+            app:icon="@drawable/ic_hardware_router"
+            app:key="serverAddress"
+            app:title="@string/server_address"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_maps_directions_boat"
+            app:key="serverPort"
+            app:title="@string/server_port"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:dialogLayout="@layout/layout_password_dialog"
+            app:icon="@drawable/ic_settings_password"
+            app:key="serverPassword"
+            app:title="@string/password" />
+        <SwitchPreference
+            app:key="tsubasaFec"
+            app:title="FEC" />
+        <SwitchPreference
+            app:key="tsubasaObfs"
+            app:title="Obfs" />
+        <EditTextPreference
+            app:key="tsubasaPaths"
+            app:title="Paths (1-16)"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="tsubasaPortRange"
+            app:title="Port Range (e.g. 15300-15307, empty=off)"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="tsubasaPortHopSeconds"
+            app:title="Port Hop Seconds (0=off)"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -17,6 +17,10 @@ class TestInstance(profile: ProxyEntity, val link: String, private val timeout: 
     BoxInstance(profile) {
 
     suspend fun doTest(): Int {
+        // No temporary tu box: even closing this instance would touch the tu engine.
+        check(!isTsubasa) {
+            "tsubasa: group URL test unsupported; connect this profile and use the connection test"
+        }
         return suspendCoroutine { c ->
             processes = GuardedProcessPool {
                 Logs.w(it)

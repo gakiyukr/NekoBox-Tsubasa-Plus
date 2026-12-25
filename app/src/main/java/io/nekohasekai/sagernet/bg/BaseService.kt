@@ -54,9 +54,9 @@ class BaseService {
                 PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         if (SagerNet.power.isDeviceIdleMode) {
-                            proxy?.box?.sleep()
+                            if (proxy?.isInitialized() == true) proxy?.box?.sleep()
                         } else {
-                            proxy?.box?.wake()
+                            if (proxy?.isInitialized() == true) proxy?.box?.wake()
                             if (DataStore.wakeResetConnections) {
                                 Libcore.resetAllConnections(true)
                             }
@@ -140,7 +140,9 @@ class BaseService {
         }
 
         override fun urlTest(): Int {
-            if (data?.proxy?.box == null) {
+            val proxy = data?.proxy
+            if (proxy != null && proxy.isTsubasa) return proxy.tsubasaUrlTest()
+            if (data?.proxy?.isInitialized() != true) {
                 error("core not started")
             }
             try {
@@ -247,7 +249,9 @@ class BaseService {
                 data.connectingJob?.cancelAndJoin() // ensure stop connecting first
                 // we use a coroutineScope here to allow clean-up in parallel
                 coroutineScope {
+                    val closingProxy = data.proxy
                     killProcesses()
+                    if (closingProxy?.isTsubasa == true) closingProxy.awaitTsubasaTraffic()
                     val data = data
                     if (data.closeReceiverRegistered) {
                         unregisterReceiver(data.receiver)
@@ -274,6 +278,11 @@ class BaseService {
 
         suspend fun preInit() {
             DefaultNetworkListener.start(this) {
+                val caps = it?.let { n -> SagerNet.connectivity.getNetworkCapabilities(n) }
+                if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true) {
+                    Logs.d("Ignore VPN network as underlying: $it")
+                    return@start
+                }
                 SagerNet.connectivity.getLinkProperties(it)?.also { link ->
                     SagerNet.underlyingNetwork = it
                     DataStore.vpnService?.updateUnderlyingNetwork()
@@ -371,7 +380,7 @@ class BaseService {
                     }
 
                     startProcesses()
-                    data.changeState(State.Connected)
+                    if (!proxy.isTsubasa) data.changeState(State.Connected)
 
                     lateInit()
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner

@@ -58,13 +58,37 @@ class SagerNet : Application(),
 
         if (isMainProcess || isBgProcess) {
             externalAssets.mkdirs()
+            // tsubasa build: seed bundled geoip/geosite rule assets on fresh
+            // install so imported configs referencing them work immediately
+            // without a manual download in AssetsActivity.
+            for (name in arrayOf("geoip.db", "geosite.db")) {
+                val dest = File(externalAssets, name)
+                if (!dest.isFile || dest.length() == 0L) {
+                    runCatching {
+                        val tmp = File(externalAssets, "$name.tmp")
+                        assets.open(name).use { input ->
+                            tmp.outputStream().use { input.copyTo(it) }
+                        }
+                        if (!tmp.renameTo(dest)) {
+                            tmp.copyTo(dest, overwrite = true)
+                            tmp.delete()
+                        }
+                        val versionName = name.substringBefore('.') + ".version.txt"
+                        assets.open(versionName).use { input ->
+                            File(externalAssets, versionName).outputStream()
+                                .use { input.copyTo(it) }
+                        }
+                    }.onFailure { Logs.w(it) }
+                }
+            }
             Seq.setContext(this)
             Libcore.initCore(
                 process,
                 cacheDir.absolutePath + "/",
                 filesDir.absolutePath + "/",
                 externalAssets.absolutePath + "/",
-                DataStore.logBufSize,
+                // Also handle an explicitly stored legacy zero, not just an absent key.
+                DataStore.logBufSize.takeIf { it > 0 } ?: DataStore.DEFAULT_LOG_BUF_SIZE_KB,
                 DataStore.logLevel > 0,
                 nativeInterface, nativeInterface, LocalResolverImpl
             )

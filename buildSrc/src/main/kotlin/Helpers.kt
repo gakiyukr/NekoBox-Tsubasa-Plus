@@ -44,7 +44,7 @@ fun Project.setupCommon() {
         buildToolsVersion = "35.0.1"
         compileSdk = 35
         defaultConfig {
-            minSdk = 21
+            minSdk = 26 // tsubasa-engine AAR (upstream) requires 26
             targetSdk = 35
         }
         buildTypes {
@@ -94,7 +94,7 @@ fun Project.setupCommon() {
                     }
                 }
                 getByName("debug") {
-                    applicationIdSuffix = "debug"
+                    // tsubasa fork: same applicationId as official for overlay install
                     debuggable(true)
                     jniDebuggable(true)
                 }
@@ -129,6 +129,20 @@ fun Project.setupAppCommon() {
                     keyPassword = pwd
                 }
             }
+        } else {
+            // tsubasa fork: sign release with the same debug keystore the
+            // delivered debug build used, so it overlay-installs in place
+            val debugKs = java.io.File(System.getProperty("user.home"), ".android/debug.keystore")
+            if (debugKs.isFile) {
+                signingConfigs {
+                    create("release") {
+                        storeFile = debugKs
+                        storePassword = "android"
+                        keyAlias = "androiddebugkey"
+                        keyPassword = "android"
+                    }
+                }
+            }
         }
         buildTypes {
             val key = signingConfigs.findByName("release")
@@ -143,7 +157,7 @@ fun Project.setupAppCommon() {
 fun Project.setupApp() {
     val pkgName = requireMetadata().getProperty("PACKAGE_NAME")
     val verName = requireMetadata().getProperty("VERSION_NAME")
-    val verCode = (requireMetadata().getProperty("VERSION_CODE").toInt()) * 5
+    val verCode = (requireMetadata().getProperty("VERSION_CODE").toInt()) * 5 + 15 // tsubasa.15: 47 * 5 + 15 = 250
     android.apply {
         defaultConfig {
             applicationId = pkgName

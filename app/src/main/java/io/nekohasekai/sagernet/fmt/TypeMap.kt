@@ -19,6 +19,7 @@ object TypeMap : HashMap<String, Int>() {
         this["anytls"] = ProxyEntity.TYPE_ANYTLS
         this["neko"] = ProxyEntity.TYPE_NEKO
         this["config"] = ProxyEntity.TYPE_CONFIG
+        this["tsubasa"] = ProxyEntity.TYPE_TSUBASA
     }
 
     val reversed = HashMap<Int, String>()

@@ -82,6 +82,7 @@ import io.nekohasekai.sagernet.ui.profile.HttpSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.HysteriaSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.MieruSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.NaiveSettingsActivity
+import io.nekohasekai.sagernet.ui.profile.TsubasaSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SSHSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.ShadowsocksSettingsActivity
 import io.nekohasekai.sagernet.ui.profile.SocksSettingsActivity
@@ -334,6 +335,12 @@ class ConfigurationFragment @JvmOverloads constructor(
         }
         onMainDispatcher {
             DataStore.editingGroup = targetId
+            // editingGroup and selectedGroup share one store key, so the
+            // change listener cannot detect the switch; move the tab here
+            // or imported profiles land invisibly in another group.
+            val targetIndex = adapter.groupList.indexOfFirst { it.id == targetId }
+            if (targetIndex >= 0) groupPager.setCurrentItem(targetIndex, false)
+            else adapter.reload()
             snackbar(
                 requireContext().resources.getQuantityString(
                     R.plurals.added, proxies.size, proxies.size
@@ -411,6 +418,10 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             R.id.action_new_naive -> {
                 startActivity(Intent(requireActivity(), NaiveSettingsActivity::class.java))
+            }
+
+            R.id.action_new_tsubasa -> {
+                startActivity(Intent(requireActivity(), TsubasaSettingsActivity::class.java))
             }
 
             R.id.action_new_hysteria -> {

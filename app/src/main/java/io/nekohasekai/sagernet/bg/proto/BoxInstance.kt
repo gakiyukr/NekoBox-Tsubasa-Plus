@@ -7,6 +7,7 @@ import io.nekohasekai.sagernet.bg.GuardedProcessPool
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.fmt.ConfigBuildResult
+import io.nekohasekai.sagernet.fmt.tsubasa.TsubasaBean
 import io.nekohasekai.sagernet.fmt.buildConfig
 import io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean
 import io.nekohasekai.sagernet.fmt.hysteria.buildHysteria1Config
@@ -44,8 +45,12 @@ abstract class BoxInstance(
         return pluginPath.getOrPut(name) { PluginManager.init(name)!! }
     }
 
+    val isTsubasa get() = profile.type == ProxyEntity.TYPE_TSUBASA
+
     protected open fun buildConfig() {
-        config = buildConfig(profile)
+        config = if (isTsubasa) {
+            ConfigBuildResult("", emptyList(), profile.id, emptyMap(), emptyMap(), -1L)
+        } else buildConfig(profile)
     }
 
     protected open suspend fun loadConfig() {
@@ -54,6 +59,7 @@ abstract class BoxInstance(
 
     open suspend fun init() {
         buildConfig()
+        if (isTsubasa) return // engine starts in launch(), no sing-box
         for ((chain) in config.externalIndex) {
             chain.entries.forEachIndexed { index, (port, profile) ->
                 when (val bean = profile.requireBean()) {
@@ -90,6 +96,10 @@ abstract class BoxInstance(
     }
 
     override fun launch() {
+        if (isTsubasa) {
+            TsubasaInstance.launch(profile.requireBean() as TsubasaBean)
+            return
+        }
         // TODO move, this is not box
         val cacheDir = File(SagerNet.application.cacheDir, "tmpcfg")
         cacheDir.mkdirs()
@@ -204,6 +214,7 @@ abstract class BoxInstance(
 
     @Suppress("EXPERIMENTAL_API_USAGE")
     override fun close() {
+        if (isTsubasa) TsubasaInstance.close()
         for (instance in externalInstances.values) {
             runCatching {
                 instance.close()

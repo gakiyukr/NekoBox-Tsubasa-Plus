@@ -10,6 +10,7 @@ import io.nekohasekai.sagernet.fmt.naive.parseNaive
 import io.nekohasekai.sagernet.fmt.parseUniversal
 import io.nekohasekai.sagernet.fmt.shadowsocks.parseShadowsocks
 import io.nekohasekai.sagernet.fmt.socks.parseSOCKS
+import io.nekohasekai.sagernet.fmt.tsubasa.parseTsubasa
 import io.nekohasekai.sagernet.fmt.trojan.parseTrojan
 import io.nekohasekai.sagernet.fmt.tuic.parseTuic
 import io.nekohasekai.sagernet.fmt.trojan_go.parseTrojanGo
@@ -209,6 +210,14 @@ suspend fun parseProxies(text: String): List<AbstractBean> {
                 entities.add(parseTuic(this))
             }.onFailure {
                 Logs.w(it)
+            }
+        } else if (startsWith("tsubasa://")) {
+            // do not swallow: surface the failure to the import UI
+            try {
+                entities.add(parseTsubasa(this))
+            } catch (e: Exception) {
+                Logs.w(e)
+                throw IllegalArgumentException("Tsubasa import failed: ${e.message}", e)
             }
         } else if (startsWith("anytls://")) {
             Logs.d("Try parse anytls link: $this")

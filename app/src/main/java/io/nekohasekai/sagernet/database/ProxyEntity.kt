@@ -25,6 +25,10 @@ import io.nekohasekai.sagernet.fmt.trojan.TrojanBean
 import io.nekohasekai.sagernet.fmt.trojan_go.TrojanGoBean
 import io.nekohasekai.sagernet.fmt.trojan_go.buildTrojanGoConfig
 import io.nekohasekai.sagernet.fmt.trojan_go.toUri
+import io.nekohasekai.sagernet.fmt.tsubasa.TsubasaBean
+import io.nekohasekai.sagernet.fmt.tsubasa.toConfigBean
+import io.nekohasekai.sagernet.fmt.tsubasa.toUri
+import io.nekohasekai.sagernet.fmt.tsubasa.tsubasaBeanFromConfigBean
 import io.nekohasekai.sagernet.fmt.tuic.TuicBean
 import io.nekohasekai.sagernet.fmt.tuic.toUri
 import io.nekohasekai.sagernet.fmt.v2ray.*
@@ -72,6 +76,9 @@ data class ProxyEntity(
     var nekoBean: NekoBean? = null,
     var configBean: ConfigBean? = null,
 ) : Serializable() {
+    // tsubasa profile: persisted in configBean column (type=2), schema unchanged
+    @Ignore @Transient var tsubasaBean: TsubasaBean? = null
+    fun syncTsubasaToConfig() { tsubasaBean?.let { configBean = it.toConfigBean() } }
 
     companion object {
         const val TYPE_SOCKS = 0
@@ -90,6 +97,7 @@ data class ProxyEntity(
         const val TYPE_TUIC = 20
         const val TYPE_MIERU = 21
         const val TYPE_ANYTLS = 22
+        const val TYPE_TSUBASA = 23
 
         const val TYPE_CONFIG = 998
         const val TYPE_NEKO = 999
@@ -132,7 +140,8 @@ data class ProxyEntity(
         output.writeString(uuid)
         output.writeString(error)
 
-        val data = KryoConverters.serialize(requireBean())
+        if (type == TYPE_TSUBASA) syncTsubasaToConfig()
+        val data = KryoConverters.serialize(if (type == TYPE_TSUBASA) configBean else requireBean())
         output.writeVarInt(data.size, true)
         output.writeBytes(data)
 
@@ -177,6 +186,7 @@ data class ProxyEntity(
             TYPE_CHAIN -> chainBean = KryoConverters.chainDeserialize(byteArray)
             TYPE_NEKO -> nekoBean = KryoConverters.nekoDeserialize(byteArray)
             TYPE_CONFIG -> configBean = KryoConverters.configDeserialize(byteArray)
+            TYPE_TSUBASA -> { configBean = KryoConverters.configDeserialize(byteArray); tsubasaBean = configBean?.let { tsubasaBeanFromConfigBean(it) } }
         }
     }
 
@@ -198,6 +208,7 @@ data class ProxyEntity(
         TYPE_CHAIN -> chainName
         TYPE_NEKO -> nekoBean!!.displayType()
         TYPE_CONFIG -> configBean!!.displayType()
+        TYPE_TSUBASA -> "Tsubasa"
         else -> "Undefined type $type"
     }
 
@@ -223,6 +234,7 @@ data class ProxyEntity(
             TYPE_CHAIN -> chainBean
             TYPE_NEKO -> nekoBean
             TYPE_CONFIG -> configBean
+            TYPE_TSUBASA -> tsubasaBean ?: configBean?.let { tsubasaBeanFromConfigBean(it).also { b -> tsubasaBean = b } }
             else -> error("Undefined type $type")
         } ?: error("Null ${displayType()} profile")
     }
@@ -257,12 +269,14 @@ data class ProxyEntity(
             is HysteriaBean -> toUri()
             is TuicBean -> toUri()
             is AnyTLSBean -> toUri()
+            is TsubasaBean -> toUri()
             is NekoBean -> ""
             else -> toUniversalLink()
         }
     }
 
     fun exportConfig(): Pair<String, String> {
+        if (type == TYPE_TSUBASA) return toStdLink() to "${requireBean().displayName()}.txt"
         var name = "${requireBean().displayName()}.json"
 
         return with(requireBean()) {
@@ -360,6 +374,7 @@ data class ProxyEntity(
         chainBean = null
         configBean = null
         nekoBean = null
+        tsubasaBean = null
 
         when (bean) {
             is SOCKSBean -> {
@@ -447,6 +462,12 @@ data class ProxyEntity(
                 configBean = bean
             }
 
+            is TsubasaBean -> {
+                type = TYPE_TSUBASA
+                tsubasaBean = bean
+                configBean = bean.toConfigBean()
+            }
+
             else -> error("Undefined type $type")
         }
         return this
@@ -471,6 +492,7 @@ data class ProxyEntity(
                 TYPE_ANYTLS -> AnyTLSSettingsActivity::class.java
                 TYPE_CHAIN -> ChainSettingsActivity::class.java
                 TYPE_CONFIG -> ConfigSettingActivity::class.java
+                TYPE_TSUBASA -> TsubasaSettingsActivity::class.java
                 else -> throw IllegalArgumentException()
             }
         ).apply {

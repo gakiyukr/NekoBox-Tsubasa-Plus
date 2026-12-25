@@ -1,101 +1,99 @@
-# NekoBox for Android
+# NekoBox + Tsubasa
 
-[![API](https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=21)
-[![Releases](https://img.shields.io/github/v/release/MatsuriDayo/NekoBoxForAndroid)](https://github.com/MatsuriDayo/NekoBoxForAndroid/releases)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
+## 相关仓库
 
-sing-box / universal proxy toolchain for Android.
+| 用途 | 仓库 | 下载 / 使用 |
+| --- | --- | --- |
+| Android 客户端 | [3915610/nekobox-tsubasa](https://github.com/3915610/nekobox-tsubasa) | [下载 APK（Releases）](https://github.com/3915610/nekobox-tsubasa/releases) |
+| Windows / macOS 客户端 | [3915610/v2rayN](https://github.com/3915610/v2rayN) | [下载 Windows x64 / macOS ZIP（Releases，macOS 未真机验）](https://github.com/3915610/v2rayN/releases) |
+| 服务端协议与一键部署 | [3915610/tsubasa](https://github.com/3915610/tsubasa) | 见下方一键部署命令 |
 
-一款使用 sing-box 的 Android 通用代理软件.
+服务端一键部署（Linux，root 执行）：
 
-## 下载 / Downloads
+```bash
+curl -fsSL https://raw.githubusercontent.com/3915610/tsubasa/main/deploy/install.sh | sudo bash -s --
+```
 
-[![GitHub All Releases](https://img.shields.io/github/downloads/Matsuridayo/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+部署完成后把输出的 `tsubasa://import/v1/…` 导入链接粘贴到 Android、Windows 或 macOS 客户端即可。
 
-[GitHub Releases 下载](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+NekoBox + Tsubasa 是支持 Tsubasa 协议的 Android 客户端，可在同一节点列表中管理和切换 Tsubasa 与 sing-box 节点。
 
-**Google Play 版本自 2024 年 5 月起已被第三方控制，为非开源版本，请不要下载。**
+**[下载 Android APK：3915610/nekobox-tsubasa Releases](https://github.com/3915610/nekobox-tsubasa/releases)** · **[服务端部署脚本：3915610/tsubasa](https://github.com/3915610/tsubasa)**
 
-**The Google Play version has been controlled by a third party since May 2024 and is a non-open
-source version. Please do not download it.**
+在 Linux **服务端**执行一键部署命令，完成后将输出的导入链接复制到客户端：
 
-## 更新日志 & Telegram 发布频道 / Changelog & Telegram Channel
+```bash
+curl -fsSL https://raw.githubusercontent.com/3915610/tsubasa/main/deploy/install.sh | sudo bash -s --
+```
 
-https://t.me/Matsuridayo
+## 特性速览
 
-## 项目主页 & 文档 / Homepage & Documents
+- **节点接入**：支持链接导入和手动添加。Tsubasa 使用独立引擎建立 UDP 隧道，支持 FEC 前向纠错、Obfs 混淆和 1–16 条路径。
+- **流量接入**：可通过 Android VPN 接入，使用分应用代理选择哪些应用走隧道，也可为应用单独设置本地 SOCKS5 / HTTP 代理。
+- **端口跳跃**：按设定间隔轮换新会话的握手端口，先建立新会话，再排空旧会话。
+- **连接状态**：通知栏显示隧道速率和累计流量，节点列表显示流量统计；连接后可在界面底部测试延迟。
 
-https://matsuridayo.github.io
+## 下载与安装
 
-## 支持的代理协议 / Supported Proxy Protocols
+从 [Releases](https://github.com/3915610/nekobox-tsubasa/releases) 下载最新 APK。当前版本为 **`v1.4.2-tsubasa.15`**（`versionCode 250`），仅支持 `arm64-v8a`，包名为 `moe.nb4a`。APK 内置 `geosite` 和 `geoip` 规则集。
 
-* SOCKS (4/4a/5)
-* HTTP(S)
-* SSH
-* Shadowsocks
-* VMess
-* Trojan
-* VLESS
-* AnyTLS
-* ShadowTLS
-* TUIC
-* Hysteria 1/2
-* WireGuard
-* Trojan-Go (trojan-go-plugin)
-* NaïveProxy (naive-plugin)
-* Mieru (mieru-plugin)
+- **首次安装**：确认设备支持 `arm64-v8a`，下载并安装 APK。
+- **从官方版迁移**：本项目使用自签名，不能覆盖官方版。请先在官方版导出备份并确认文件已保存，再卸载官方版、安装本版并导入备份。
+- **从本项目旧版升级**：直接覆盖安装，无需卸载。
 
-请到[这里](https://matsuridayo.github.io/nb4a-plugin/)下载插件以获得完整的代理支持.
+## 快速开始
 
-Please visit [here](https://matsuridayo.github.io/nb4a-plugin/) to download plugins for full proxy
-supports.
+1. **导入节点**：复制服务端输出的整条 `tsubasa://import/v1/<Base64URL 编码的 JSON>` 链接，在客户端粘贴导入。也可手动新建 Tsubasa 节点，按服务端配置填写地址、端口、密码和 Obfs 等参数。
+2. **启动连接**：选中节点并启动 VPN。若只需部分应用走隧道，使用分应用代理设置。
+3. **验证连接**：连接后使用界面底部的延迟测试，在通知栏查看隧道速率。需要本地代理的应用可使用 `127.0.0.1:2080`；SOCKS5 和 HTTP 共用端口，实际端口以客户端设置为准。
 
-## 支持的订阅格式 / Supported Subscription Format
+## 端口跳跃
 
-* 一些广泛使用的格式 (如 Shadowsocks, ClashMeta 和 v2rayN)
-* sing-box 出站
+`Port Range` 决定**跳到哪里**，`Port Hop Seconds` 决定**多久跳一次**。只填端口段不会启用跳跃；间隔为 `0` 时关闭，启用时至少为 `5` 秒。
 
-仅支持解析出站，即节点。分流规则等信息会被忽略。
+例如，将端口段设为 `15300-15307`、间隔设为 `30`。客户端每 30 秒将**新会话的握手目的端口**推进到下一个端口，到段尾后回到段首。**从 versionCode 250 起，到点即跳，空闲时也跳。** 切换时先建立新会话，再排空旧会话（make-before-break），已有数据流不会因正常轮换而中断。
 
-* Some widely used formats (like Shadowsocks, ClashMeta and v2rayN)
-* sing-box outbound
+| 用法 | 客户端填写 | 服务端配合 |
+| --- | --- | --- |
+| 固定单端口 | 端口填服务端入口；端口段留空，间隔填 `0` | 监听该 UDP 端口 |
+| 小段跳跃 | 可在端口字段直接填 `15300-15307`，保存时自动拆分；另填间隔，如 `30` | 逐口监听并放行 `15300-15307/UDP` |
+| 大段跳跃 | 按部署结果填入口端口，`Port Range` 填 `30000-50000`，间隔如 `30` | 单口监听，用 iptables `REDIRECT` 将整段 UDP 转到入口，并在云安全组放行 |
 
-Only resolving outbound, i.e. nodes, is supported. Information such as diversion rules are ignored.
+**两端都要配置。** 客户端填写端口段不会让服务端自动监听；段内端口如果既未监听，也未重定向到入口，该端口上的握手就不会被接收。
 
-## 捐助 / Donate
+## 节点与导入参数
 
-<details>
+导入链接中 `/v1/` 之后是经 Base64URL 编码的 JSON。链接含节点密码，请按凭据保管。
 
-如果这个项目对您有帮助, 可以通过捐赠的方式帮助我们维持这个项目.
+| 节点字段 | JSON 字段 | 填写说明 |
+| --- | --- | --- |
+| 格式版本 | `v` | v1 链接填整数 `1` |
+| 节点名称 | `name` | 在列表中显示的名称 |
+| 服务器、端口 | `servers` | 字符串数组，如 `["example.com:15300"]`；首项也可写成 `host:起-止` |
+| 密码 | `password` | 与服务端一致 |
+| FEC | `fec` | 布尔值，控制前向纠错 |
+| Obfs | `obfs` | 布尔值，须与服务端的混淆设置一致 |
+| Paths | `paths` | 路径数，整数 `1`–`16`；单路径也可跳跃 |
+| Port Range | `portRange` | 字符串，格式为 `起-止`，如 `15300-15307` |
+| Port Hop Seconds | `portHopSeconds` | 整数秒；`0` 关闭，启用时至少为 `5` |
 
-捐赠满等额 50 USD 可以在「[捐赠榜](https://mtrdnt.pages.dev/donation_list)」显示头像, 如果您未被添加到这里,
-欢迎联系我们补充.
+## 已知限制
 
-Donations of 50 USD or more can display your avatar on
-the [Donation List](https://mtrdnt.pages.dev/donation_list). If you are not added here, please
-contact us to add it.
+- **路由**：Tsubasa（tu）节点是全流量隧道，进入 VPN 的流量不经过 sing-box 路由，因此规则分流和链式代理不起作用。分应用代理仍然有效：它控制的是哪些应用进入 VPN。
+- **本地代理**：隧道本身使用 UDP，但本地 SOCKS5 / HTTP 代理不支持 UDP 转发。
+- **统计与测试**：不显示直连速率，不支持 TCP ping。请使用通知栏的隧道速率、节点列表流量统计和连接后的底部延迟测试。
+- **跳跃范围**：跳跃不能解决整个 IP 或整段 UDP 被限速的问题，也不能保证首次连接在入口不可达时成功。
 
-USDT TRC20
+## 日志排查
 
-`TRhnA7SXE5Sap5gSG3ijxRmdYFiD4KRhPs`
+1. 将日志级别设为 **`debug`**，然后重连；设为 `none` 时日志页为空白。
+2. 在 `config` 行核对实际生效的 `portRange` 和 `portHopSeconds`，等待一个跳跃间隔，再看 `port hop` 行记录的端口变化。
+3. 若端口在推进但连接不稳，结合 `loss`、`rtt`、`fec` 数值检查链路，并核对服务端监听、重定向和云安全组。服务端可加 `-v` 查看会话日志。
 
-XMR
+服务端重启后，客户端的 silent 检测可触发重连。恢复会话不沿用旧 FEC / rate 状态，并重发 keepalive / Tell，以降低握手成功但数据传输未恢复的风险。
 
-`49bwESYQjoRL3xmvTcjZKHEKaiGywjLYVQJMUv79bXonGiyDCs8AzE3KiGW2ytTybBCpWJUvov8SjZZEGg66a4e59GXa6k5`
+## 反馈
 
-</details>
+请到 [客户端 Issues](https://github.com/3915610/nekobox-tsubasa/issues) 提交问题，注明版本、端口模式和相关日志片段。请勿公开真实节点地址、密码或完整导入链接。
 
-## Credits
-
-Core:
-
-- [SagerNet/sing-box](https://github.com/SagerNet/sing-box)
-
-Android GUI:
-
-- [shadowsocks/shadowsocks-android](https://github.com/shadowsocks/shadowsocks-android)
-- [SagerNet/SagerNet](https://github.com/SagerNet/SagerNet)
-
-Web Dashboard:
-
-- [Yacd-meta](https://github.com/MetaCubeX/Yacd-meta)
+许可证：客户端采用 GPL-3.0；Tsubasa 引擎采用 PolyForm Noncommercial，商用需另获授权。

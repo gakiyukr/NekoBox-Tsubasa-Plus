@@ -185,3 +185,26 @@ class TrafficLooper
         }
     }
 }
+
+internal suspend fun ProxyInstance.broadcastTsubasaSpeed(speed: SpeedDisplayData, traffic: TrafficData?) {
+    val data = service?.data ?: return
+    val samplingJob = currentCoroutineContext()[Job] ?: return
+    val foreground = SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND
+    if (data.proxy !== this || data.state != BaseService.State.Connected) return
+    if (data.binder.callbackIdMap.containsValue(foreground)) {
+        data.binder.broadcast { b ->
+            if (samplingJob.isActive && data.proxy === this@broadcastTsubasaSpeed &&
+                data.state == BaseService.State.Connected &&
+                data.binder.callbackIdMap[b] == foreground) {
+                b.cbSpeedUpdate(speed)
+                if (samplingJob.isActive && traffic != null && DataStore.profileTrafficStatistics) {
+                    b.cbTrafficUpdate(traffic)
+                }
+            }
+        }
+    }
+
+    withContext(Dispatchers.Main.immediate) {
+        postTsubasaNotificationSpeed(samplingJob, speed)
+    }
+}

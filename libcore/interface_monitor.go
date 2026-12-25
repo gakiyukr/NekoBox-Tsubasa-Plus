@@ -22,6 +22,10 @@ func (s *interfaceMonitorStub) DefaultInterface() *control.Interface {
 	return nil
 }
 
+func (s *interfaceMonitorStub) MyInterfaces() []string {
+	return nil
+}
+
 func (s *interfaceMonitorStub) OverrideAndroidVPN() bool {
 	return false
 }

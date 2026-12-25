@@ -86,6 +86,7 @@ object ProfileManager {
     }
 
     suspend fun updateProfile(profile: ProxyEntity) {
+        profile.syncTsubasaToConfig()
         SagerDatabase.proxyDao.updateProxy(profile)
         iterator { onUpdated(profile, false) }
     }

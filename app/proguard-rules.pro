@@ -45,3 +45,9 @@
 -dontwarn org.openjsse.javax.net.ssl.SSLSocket
 -dontwarn org.openjsse.net.ssl.OpenJSSE
 -dontwarn java.beans.PropertyVetoException
+
+# tsubasa fork: gomobile JNI bridges (sing-box go.*, relocated tsubasa gt.*)
+-keep class go.** { *; }
+-keep class gt.** { *; }
+-keep class libcore.** { *; }
+-keep class com.tsubasa.** { *; }

@@ -199,7 +199,48 @@ class VpnService : BaseVpnService(),
         return conn!!.fd
     }
 
+    /** TUN for tsubasa engine: full-tunnel, engine owns packet I/O. */
+    fun startTsubasaVpn(): Int {
+        val builder = Builder().setConfigureIntent(SagerNet.configureIntent(this))
+            .setSession(getString(R.string.app_name))
+            .setMtu(1380)
+            .setBlocking(false)
+        builder.addAddress("10.9.0.2", 24)
+        builder.addAddress("fd09::2", 64)
+        builder.addRoute("0.0.0.0", 0)
+        builder.addRoute("::", 0)
+        builder.addDnsServer("1.1.1.1")
+        // do not pin underlying networks: a stale/VPN network here makes
+        // protected engine sockets fail with "network is unreachable"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false) // official tsubasa app parity
+        if (!DataStore.proxyApps || DataStore.bypass) {
+            runCatching { builder.addDisallowedApplication(packageName) }
+        }
+        // per-app routing, same preference as sing-box mode
+        if (DataStore.proxyApps) {
+            val individual = DataStore.individual.split('\n').filter { it.isNotBlank() }
+            for (pkg in individual) {
+                try {
+                    if (DataStore.bypass) builder.addDisallowedApplication(pkg)
+                    else builder.addAllowedApplication(pkg)
+                } catch (ex: PackageManager.NameNotFoundException) {
+                    Logs.w(ex)
+                }
+            }
+        }
+        conn = builder.establish() ?: throw NullConnectionException()
+        // engine owns the fd (same as official tsubasa app); detach so the
+        // ParcelFileDescriptor lifecycle cannot close it under the engine
+        val fd = conn!!.detachFd()
+        conn = null
+        return fd
+    }
+
     fun updateUnderlyingNetwork(builder: Builder? = null) {
+        // tsubasa engine sockets are protect()ed; pinning underlying
+        // networks (worst case to our own VPN network) blackholes the
+        // handshake on real devices. Official app never pins.
+        if (data.proxy?.isTsubasa == true) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
             SagerNet.underlyingNetwork?.let {
                 builder?.setUnderlyingNetworks(arrayOf(SagerNet.underlyingNetwork))

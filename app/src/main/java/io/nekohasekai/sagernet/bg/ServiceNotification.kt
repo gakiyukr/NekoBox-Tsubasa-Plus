@@ -24,8 +24,6 @@ import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.runOnMainDispatcher
 import io.nekohasekai.sagernet.ui.SwitchActivity
 import io.nekohasekai.sagernet.utils.Theme
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * User can customize visibility of notification since Android 8.
@@ -53,10 +51,12 @@ class ServiceNotification(
         }
     }
 
+    @Volatile
     var listenPostSpeed = true
 
-    suspend fun postNotificationSpeedUpdate(stats: SpeedDisplayData) {
+    fun postNotificationSpeedUpdate(stats: SpeedDisplayData) {
         useBuilder {
+            if (!listenPostSpeed) return@useBuilder
             if (showDirectSpeed) {
                 val speedDetail = (service as Context).getString(
                     R.string.speed_detail, service.getString(
@@ -90,8 +90,8 @@ class ServiceNotification(
                     Formatter.formatFileSize(service, stats.rxTotal)
                 )
             )
+            notifyBuilt(it)
         }
-        update()
     }
 
     suspend fun postNotificationTitle(newTitle: String) {
@@ -122,11 +122,12 @@ class ServiceNotification(
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setPriority(if (visible) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_MIN)
 
-    private val buildLock = Mutex()
+    private val buildLock = Any()
+    private var destroyed = false // Guarded by buildLock; never reset on screen-on.
 
-    private suspend fun useBuilder(f: (NotificationCompat.Builder) -> Unit) {
-        buildLock.withLock {
-            f(builder)
+    private fun useBuilder(f: (NotificationCompat.Builder) -> Unit) {
+        synchronized(buildLock) {
+            if (!destroyed) f(builder)
         }
     }
 
@@ -205,17 +206,23 @@ class ServiceNotification(
             }
         }
 
-    private suspend fun update() = useBuilder {
-        NotificationManagerCompat.from(service as Service).notify(notificationId, it.build())
+    private fun notifyBuilt(current: NotificationCompat.Builder) {
+        NotificationManagerCompat.from(service as Service).notify(notificationId, current.build())
     }
 
+    private fun update() = useBuilder(::notifyBuilt)
+
     fun destroy() {
-        listenPostSpeed = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            (service as Service).stopForeground(Service.STOP_FOREGROUND_REMOVE)
-        } else {
-            (service as Service).stopForeground(true)
+        synchronized(buildLock) {
+            if (destroyed) return
+            destroyed = true
+            listenPostSpeed = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                (service as Service).stopForeground(Service.STOP_FOREGROUND_REMOVE)
+            } else {
+                (service as Service).stopForeground(true)
+            }
         }
-        service.unregisterReceiver(this)
+        (service as Context).unregisterReceiver(this)
     }
 }
