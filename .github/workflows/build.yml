@@ -28,13 +28,17 @@ jobs:
 
       - name: Fetch libcore dependencies
         run: |
+          source buildScript/lib/core/get_source_env.sh
           cd ..
-          git clone --depth 1 https://github.com/MatsuriDayo/libneko.git libneko
+          git clone --no-checkout https://github.com/MatsuriDayo/libneko.git libneko
           cd libneko
-          git fetch --depth 1 origin 1c47a3af71990a7b2192e03292b4d246c308ef0b
-          git checkout 1c47a3af71990a7b2192e03292b4d246c308ef0b
+          git fetch --depth 1 origin "$COMMIT_LIBNEKO"
+          git checkout "$COMMIT_LIBNEKO"
           cd ..
-          git clone --depth 1 https://github.com/gakiyukr/sing-box-tsubasa.git sing-box
+          git clone --no-checkout "$REPO_SING_BOX" sing-box
+          cd sing-box
+          git fetch --depth 1 origin "$COMMIT_SING_BOX"
+          git checkout "$COMMIT_SING_BOX"
 
       - name: Build libcore AAR
         run: |
